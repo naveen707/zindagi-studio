@@ -1,8 +1,8 @@
-# Zindagi Studio
+# AiPostSocial
 
 Instagram on autopilot for many accounts. Clients log in with Facebook, connect an Instagram professional
 account, say what the page is about, which language, how many posts and Reels a day and at what times — and
-the Studio writes, designs and publishes every post. Built entirely on free tiers.
+AiPostSocial writes, designs and publishes every post. Built entirely on free tiers.
 
 ```
 Browser ──► Cloudflare Worker (website, API, encrypted tokens, scheduler every 10 min)
@@ -42,7 +42,7 @@ Browser ──► Cloudflare Worker (website, API, encrypted tokens, scheduler e
 3. Run **Actions → Deploy Studio**. It creates the database and storage, deploys, and prints the Studio address
    and the redirect URI.
 4. **Meta app** → *Facebook Login for Business → Settings → Valid OAuth Redirect URIs*: add
-   `https://zindagi-studio.<your-subdomain>.workers.dev/auth/callback`.
+   `https://app.<your-subdomain>.workers.dev/auth/callback`.
 5. While the Meta app is in Development mode, add each client as a **Tester** (*App roles → Roles*); they accept
    the invite at developers.facebook.com. For anyone-can-join, complete Business Verification and App Review.
 
