@@ -49,7 +49,7 @@ export async function dispatchRender(env, ids) {
     method: "POST",
     headers: {
       authorization: `Bearer ${env.GH_TOKEN}`, accept: "application/vnd.github+json",
-      "user-agent": "zindagi-studio", "x-github-api-version": "2022-11-28",
+      "user-agent": "aipostsocial", "x-github-api-version": "2022-11-28",
     },
     body: JSON.stringify({ ref: env.GH_REF || "main", inputs: { ids: ids.join(","), studio: (env.BASE_URL || "").replace(/\/$/, "") } }),
   });
