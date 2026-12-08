@@ -1,4 +1,4 @@
-// Zindagi Studio dashboard: a tiny hash-routed app, no framework.
+// AiPostSocial dashboard: a tiny hash-routed app, no framework.
 
 const $app = document.getElementById("app");
 const $nav = document.getElementById("topnav");
@@ -61,6 +61,7 @@ function nav() {
   document.getElementById("logout")?.addEventListener("click", async () => {
     await api("/auth/logout", { method: "POST" }).catch(() => {});
     ME = null;
+    nav();
     location.hash = "#/login";
   });
 }
@@ -83,7 +84,7 @@ function viewLogin(params) {
   <section class="hero">
     <div>
       <h1>Your Instagram,<br><em>on autopilot.</em></h1>
-      <p>Tell us what your page is about. Zindagi Studio writes the posts, designs images and Reels with music, and publishes them at your times — every day.</p>
+      <p>Tell us what your page is about. AiPostSocial writes the posts, designs images and Reels with music, and publishes them at your times — every day.</p>
       ${err ? `<p class="notice bad">${esc(err)}</p>` : ""}
       <div class="row" style="margin-top:26px">
         <a class="btn fb" href="/auth/login">Continue with Facebook</a>
@@ -429,8 +430,11 @@ async function route() {
   const params = new URLSearchParams(query || "");
   const parts = path.split("/").filter(Boolean);
   if (ME === null && parts[0] !== "login") await loadMe();
-  if (parts[0] === "login") return viewLogin(params);
-  if (!ME) return viewLogin(params);
+  if (parts[0] === "login" || !ME) {
+    if (ME && parts[0] === "login") return (location.hash = "#/");
+    nav();
+    return viewLogin(params);
+  }
   if (parts[0] === "connect" && parts[1]) return viewConnect(parts[1]);
   if (parts[0] === "a" && parts[1]) return viewAccount(parts[1], parts[2] || "upcoming");
   return viewHome();
