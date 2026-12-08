@@ -3,7 +3,10 @@ import { execFileSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { readFileSync, rmSync, writeFileSync } from "node:fs";
 
-const NAME = "zindagi-studio";
+const WORKER = "app";                 // https://app.<subdomain>.workers.dev
+const SUBDOMAIN = "aipostsocial";      // wanted workers.dev subdomain
+const OLD_WORKERS = ["zindagi-studio"]; // earlier names, removed after a successful deploy
+const NAME = "zindagi-studio";         // database name (kept so data stays)
 const KV_TITLE = "zindagi-studio-media";
 const env = process.env;
 const need = ["CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ACCOUNT_ID", "META_APP_ID", "META_APP_SECRET", "STUDIO_GH_TOKEN", "GH_REPO"];
@@ -26,13 +29,17 @@ async function cf(method, path, body) {
 
 // 1. workers.dev address (a new Cloudflare account has none yet)
 let sub = await cf("GET", "/workers/subdomain");
-if (!sub.ok || !sub.result?.subdomain) {
-  const name = `zindagi-${randomBytes(3).toString("hex")}`;
-  sub = await cf("PUT", "/workers/subdomain", { subdomain: name });
+if (!sub.ok || sub.result?.subdomain !== SUBDOMAIN) {
+  const want = await cf("PUT", "/workers/subdomain", { subdomain: SUBDOMAIN });
+  if (want.ok) sub = want;
+  else console.log(`Could not use subdomain "${SUBDOMAIN}" (${JSON.stringify(want.errors)}); keeping the current one.`);
+}
+if (!sub.result?.subdomain) {
+  sub = await cf("PUT", "/workers/subdomain", { subdomain: `${SUBDOMAIN}-${randomBytes(3).toString("hex")}` });
   if (!sub.ok) throw new Error(`Could not create a workers.dev subdomain: ${JSON.stringify(sub.errors)}`);
 }
-const BASE_URL = `https://${NAME}.${sub.result.subdomain}.workers.dev`;
-console.log("Studio address:", BASE_URL);
+const BASE_URL = `https://${WORKER}.${sub.result.subdomain}.workers.dev`;
+console.log("AiPostSocial address:", BASE_URL);
 
 // 2. database
 let dbs = JSON.parse(wr(["d1", "list", "--json"]));
@@ -65,6 +72,12 @@ const vars = { BASE_URL, META_APP_ID: env.META_APP_ID, GH_REPO: env.GH_REPO };
 if (env.OWNER_FB_ID) vars.OWNER_FB_ID = env.OWNER_FB_ID;
 wr(["deploy", ...Object.entries(vars).flatMap(([k, v]) => ["--var", `${k}:${v}`])], { stdio: "inherit" });
 
+// 6b. remove the Worker under its old name (otherwise its scheduler would also run)
+for (const old of OLD_WORKERS) {
+  const r = await cf("DELETE", `/workers/scripts/${old}?force=true`);
+  if (r.ok) console.log(`Removed old Worker "${old}"`);
+}
+
 // 7. secrets (the token encryption key is created once and never leaves Cloudflare)
 let have = [];
 try {
@@ -80,7 +93,7 @@ try {
 }
 
 console.log("\n==============================================");
-console.log("Studio is live:         ", BASE_URL);
+console.log("AiPostSocial is live:   ", BASE_URL);
 console.log("Meta → Facebook Login → Valid OAuth Redirect URI:");
 console.log("                        ", `${BASE_URL}/auth/callback`);
 console.log("==============================================");
