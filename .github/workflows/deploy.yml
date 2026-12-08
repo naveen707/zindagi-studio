@@ -1,0 +1,38 @@
+name: Deploy Studio
+
+# Publishes the Worker (website + API + scheduler) to Cloudflare. Runs on every push to main.
+# One-time setup: repository secrets CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, META_APP_SECRET,
+# STUDIO_GH_TOKEN (fine-grained PAT: this repo, Actions read & write) and variable META_APP_ID.
+on:
+  push:
+    branches: [main]
+    paths: ["src/**", "public/**", "migrations/**", "wrangler.toml", "scripts/deploy.mjs", ".github/workflows/deploy.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      META_APP_SECRET: ${{ secrets.META_APP_SECRET }}
+      STUDIO_GH_TOKEN: ${{ secrets.STUDIO_GH_TOKEN }}
+      META_APP_ID: ${{ vars.META_APP_ID }}
+      OWNER_FB_ID: ${{ vars.OWNER_FB_ID }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: npm ci --no-audit --no-fund
+      - name: Create database + storage if needed, migrate, deploy, set secrets
+        run: node scripts/deploy.mjs

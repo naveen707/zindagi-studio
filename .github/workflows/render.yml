@@ -1,0 +1,42 @@
+name: Design posts
+
+# Started by the Studio (Cloudflare Worker) with the post ids to design. The Worker checks this run's
+# GitHub OIDC token, so only this workflow in this repo can fetch jobs and upload media.
+on:
+  workflow_dispatch:
+    inputs:
+      ids:
+        description: "Post ids, comma separated"
+        required: true
+      studio:
+        description: "Studio URL"
+        required: true
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: render-${{ inputs.ids }}
+  cancel-in-progress: false
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      STUDIO_URL: ${{ inputs.studio }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      POLLINATIONS_KEY: ${{ secrets.POLLINATIONS_KEY }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Install Pillow with Hindi text shaping, numpy, ffmpeg
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq libraqm0 libfribidi0 libharfbuzz0b > /dev/null
+          pip install -q pillow numpy
+          command -v ffmpeg >/dev/null || sudo apt-get install -y -qq ffmpeg > /dev/null
+      - name: Design and upload
+        run: python renderer/render.py --ids "${{ inputs.ids }}"
