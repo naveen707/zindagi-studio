@@ -1,0 +1,30 @@
+name = "zindagi-studio"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+
+# The dashboard (static files). API and /auth routes are handled by the Worker first.
+[assets]
+directory = "./public"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+run_worker_first = ["/api/*", "/auth/*", "/media/*", "/health", "/__scheduled"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "zindagi-studio"
+database_id = "REPLACED_BY_DEPLOY"
+migrations_dir = "migrations"
+
+[[kv_namespaces]]
+binding = "MEDIA"
+id = "REPLACED_BY_DEPLOY"
+
+[triggers]
+crons = ["*/10 * * * *"]
+
+[vars]
+GRAPH_VERSION = "v27.0"
+BLOCKED_USERNAMES = "xpertwebcoder"
+GH_REF = "main"
+# Set by the deploy workflow: BASE_URL, META_APP_ID, GH_REPO, OWNER_FB_ID
+# Secrets (wrangler secret put): META_APP_SECRET, ENC_KEY, RENDER_KEY, GH_TOKEN
