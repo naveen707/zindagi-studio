@@ -27,7 +27,8 @@ jobs:
     env:
       STUDIO_URL: ${{ inputs.studio }}
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-      POLLINATIONS_KEY: ${{ secrets.POLLINATIONS_KEY }}
+      PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
+      BG_ORDER: ${{ vars.BG_ORDER }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
