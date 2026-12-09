@@ -89,13 +89,50 @@ def bg_gradient(color):
     return Image.composite(Image.new("RGB", (W, H), c), Image.new("RGB", (W, H), a), grad), "gradient"
 
 
-def background(prompt, mood, key, seed, color, use_ai=True, attempts=2):
-    bg, src = (bg_ai(prompt, seed, attempts) if use_ai and prompt else (None, None))
-    if bg is None:
-        bg, src = bg_library(mood, key)
-    if bg is None:
-        bg, src = bg_gradient(color)
-    return bg, src
+def bg_pixabay(prompt, seed):
+    """Real stock photo from Pixabay (free key in the PIXABAY_API_KEY secret)."""
+    import json
+    import random
+    key = os.environ.get("PIXABAY_API_KEY", "").strip()
+    if not key or not prompt:
+        return None, None
+    words = [w for w in "".join(c if c.isalpha() or c == " " else " " for c in prompt.lower()).split()
+             if len(w) > 3 and w not in {"with", "from", "that", "this", "their", "into", "cinematic", "warm", "emotional",
+                                          "setting", "faces", "turned", "away", "silhouettes", "silhouette", "indian", "scene"}]
+    for q in (" ".join(words[:4]), " ".join(words[:2]), words[0] if words else ""):
+        if not q:
+            continue
+        try:
+            res = json.loads(http_get("https://pixabay.com/api/?" + urllib.parse.urlencode(
+                {"key": key, "q": q[:100], "image_type": "photo", "orientation": "vertical", "safesearch": "true",
+                 "per_page": 20, "min_width": 800, "order": "popular"}), timeout=30))
+            hits = res.get("hits") or []
+            if hits:
+                ph = random.Random(seed).choice(hits[:10])
+                return cover(Image.open(io.BytesIO(http_get(ph["largeImageURL"], timeout=60)))), f"pixabay:{ph['id']}"
+        except Exception as e:  # noqa: BLE001
+            print(f"  pixabay failed: {str(e)[:100]}", file=sys.stderr)
+    return None, None
+
+
+def background(prompt, mood, key, seed, color, use_ai=False, attempts=2, online=True):
+    """No AI images by default (Instagram labels them "AI info"): stock photo, else drawn by code.
+    AI sources are used only when BG_ORDER is set to include them on purpose."""
+    import art
+    order = [x.strip() for x in (os.environ.get("BG_ORDER") or "pixabay,art").split(",") if x.strip()]
+    for source in order:
+        bg, src = None, None
+        if source == "art":
+            bg, src = art.art_background(mood, key, W, H), "art"
+        elif source == "pixabay" and online:
+            bg, src = bg_pixabay(prompt, seed)
+        elif source == "ai" and online:
+            bg, src = bg_ai(prompt, seed, attempts)
+        elif source == "library":
+            bg, src = bg_library(mood, key)
+        if bg is not None:
+            return bg, src
+    return art.art_background(mood, key, W, H), "art"
 
 
 # ------------------------------------------------------------------ text layout

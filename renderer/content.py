@@ -9,7 +9,7 @@ import time
 import urllib.error
 import urllib.request
 
-MOODS = ["morning", "motivation", "lesson", "family", "shayari", "night"]
+MOODS = ["morning", "motivation", "lesson", "family", "shayari", "night", "tech"]
 
 LANG = {
     "hi": {
@@ -273,14 +273,16 @@ def caption_reel(s, username, hook, texts, ai_tags):
 def pick_mood(s, topic, text=""):
     """Background library mood when the AI did not say."""
     t = f"{topic} {s.get('tone', '')} {s.get('about', '')}".lower()
-    for words, mood in ((("morning", "subah", "सुबह", "प्रभात"), "morning"), (("night", "raat", "रात्रि", "रात"), "night"),
+    for words, mood in ((("tech", "design", "saas", "software", "startup", "ui", "ux", "ai tool", "developer", "product"), "tech"),
+                        (("morning", "subah", "सुबह", "प्रभात"), "morning"), (("night", "raat", "रात्रि", "रात"), "night"),
                         (("family", "parent", "mother", "father", "maa", "माँ", "परिवार"), "family"),
                         (("sad", "shayari", "dard", "दर्द", "शायरी", "romantic"), "shayari"),
                         (("motivat", "success", "hausla", "हौसला"), "motivation")):
-        if any(w in t for w in words):
+        if any(re.search(r"(?<![a-z])" + re.escape(w) + (r"(?![a-z])" if len(w) <= 3 else ""), t) if w.isascii() else w in t for w in words):
             return mood
-    return {"devotional": "morning", "motivational": "motivation", "emotional": "shayari"}.get(s.get("tone"), "lesson")
+    return {"professional": "tech", "devotional": "morning", "motivational": "motivation", "emotional": "shayari"}.get(s.get("tone"), "lesson")
 
 
 def music_mood(s, topic, mood):
-    return mood if mood in MOODS else pick_mood(s, topic)
+    m = mood if mood in MOODS else pick_mood(s, topic)
+    return "motivation" if m == "tech" else m

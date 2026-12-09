@@ -105,7 +105,7 @@ def render_job(job, out_dir, offline=False):
     bgs = []
     for k, it in enumerate(items):
         mood = it.get("mood") or C.pick_mood(s, post["topic"])
-        bg, src = D.background(it.get("p", ""), mood, it["t"], seed + k, color, use_ai=not offline, attempts=2 if k == 0 else 1)
+        bg, src = D.background(it.get("p", ""), mood, it["t"], seed + k, color, online=not offline)
         print(f"  background {k + 1}: {src}")
         bgs.append(bg)
     mood0 = items[0].get("mood") or C.pick_mood(s, post["topic"])
